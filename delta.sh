@@ -13,8 +13,8 @@
 #      The session environment is owned by Niri's environment {} block in
 #      configs/niri/config.kdl and imported into systemd/D-Bus at startup.
 #      The desktop colour scheme is set to dark as well (GSettings for the
-#      XDG portal, settings.ini for GTK3) so apps that follow the system
-#      theme agree with the dark glass bar.
+#      XDG portal, settings.ini for GTK3, qt6ct for Qt 6) so apps that
+#      follow the system theme agree with the dark glass bar.
 #   4. Enables NetworkManager, the audio user units and the system services;
 #      Quickshell is started by Niri at session startup.
 #   5. Configures TTY login: enables getty@tty1, wires pam_gnome_keyring
@@ -75,6 +75,8 @@ readonly LOGIN_PAM="/etc/pam.d/login"
 readonly MIMEAPPS_CONFIG="/etc/xdg/mimeapps.list"
 readonly QUICKSHELL_SERVICE="$HOME/.config/systemd/user/quickshell.service"
 readonly GTK3_SETTINGS="$HOME/.config/gtk-3.0/settings.ini"
+readonly QT6CT_CONFIG="$HOME/.config/qt6ct/qt6ct.conf"
+readonly GITCONFIG="$HOME/.gitconfig"
 readonly BASHRC_CONFIG="$HOME/.bashrc"
 readonly BASHPROFILE_CONFIG="$HOME/.bash_profile"
 readonly DEFAULT_WALLPAPER="$HOME/Pictures/wallpapers/wallpaper.jpg"
@@ -155,6 +157,10 @@ readonly PACMAN_PACKAGES=(
     rtkit
     pavucontrol
 
+    # Qt 6 theming for the non-Qt desktop: qt6ct applies a dark Fusion
+    # palette (config written below; QT_QPA_PLATFORMTHEME=qt6ct in niri).
+    qt6ct
+
     # Desktop shell
     quickshell
     # PyGObject for the in-shell idle service's D-Bus inhibit bridge
@@ -203,6 +209,7 @@ readonly PACMAN_PACKAGES=(
     eza
 
     # CLI quality-of-life
+    bash-completion
     bat
     btop
     fd
@@ -413,7 +420,9 @@ What gets installed:
              $LOGIN_PAM (TTY login; unlocks the login keyring via pam_gnome_keyring)
              $MIMEAPPS_CONFIG (default apps for xdg-open: browser, files, images)
              $QUICKSHELL_SERVICE
+             $QT6CT_CONFIG (Qt 6 dark theme for QT_QPA_PLATFORMTHEME=qt6ct)
              $BASHRC_CONFIG
+             $GITCONFIG (managed delta pager block)
              $BASHPROFILE_CONFIG (only with --autostart: managed niri-session block)
              $GTK3_SETTINGS
              $ZRAM_CONFIG
@@ -423,7 +432,7 @@ What gets installed:
              $I2C_UDEV_RULE (seat-user access to /dev/i2c-*)
              $GETTY_NUMLOCK_DROPIN
   Settings : org.gnome.desktop.interface color-scheme=prefer-dark (dark UI for
-             apps that follow the system theme)
+             apps that follow the system theme), Qt 6 dark theme via qt6ct
   Login    : TTY login on tty1 (getty); run niri-session after logging in
              (with --autostart, niri-session starts automatically on tty1)
   AUR       : paru (AUR helper) + selected AUR packages (none by default)
@@ -1194,6 +1203,21 @@ write_bashrc_config() {
 BASH
 }
 
+# Git reads the managed delta block in ~/.gitconfig; existing settings outside
+# the markers are preserved.
+write_gitconfig() {
+    deploy_user_block "$GITCONFIG" 0644 <<'GITCONFIG'
+@@CONFIG:git/gitconfig-block.gitconfig@@
+GITCONFIG
+}
+
+# Qt 6 apps read this through qt6ct (QT_QPA_PLATFORMTHEME=qt6ct in niri).
+write_qt6ct_config() {
+    deploy_user_file "$QT6CT_CONFIG" 0644 <<'INI'
+@@CONFIG:qt6ct/qt6ct.conf@@
+INI
+}
+
 # Opt-in TTY autostart: a managed block in ~/.bash_profile starts niri-session
 # on tty1 after login. Not requested -> leave the file untouched, but keep a
 # block deployed by an earlier --autostart run (like the extras bindings).
@@ -1727,7 +1751,9 @@ deploy_configs() {
     remove_legacy_volume_script
     remove_legacy_environment_config
     write_quickshell_service
+    write_qt6ct_config
     write_bashrc_config
+    write_gitconfig
     write_bash_profile_config
     write_zram_config
     write_logind_config
@@ -1888,6 +1914,10 @@ enable_services() {
     run sudo systemctl enable --now fstrim.timer
     done_msg "fstrim.timer enabled"
 
+    # Weekly pacman cache cleanup (paccache keeps the three most recent versions).
+    run sudo systemctl enable --now paccache.timer
+    done_msg "paccache.timer enabled"
+
     # User units need a reachable systemd user manager. Without one, skip
     # them with a warning instead of failing half-way through.
     if ((DRY_RUN)) || user_systemd_running; then
@@ -2038,7 +2068,9 @@ Files written:
   $LOGIN_PAM
   $MIMEAPPS_CONFIG
   $QUICKSHELL_SERVICE
+  $QT6CT_CONFIG
   $BASHRC_CONFIG
+  $GITCONFIG
   $(if ((INSTALL_AUTOSTART)); then printf '%s (managed niri-session autostart block)' "$BASHPROFILE_CONFIG"; else printf '%s (not modified; --autostart not requested)' "$BASHPROFILE_CONFIG"; fi)
   $GTK3_SETTINGS
   $ZRAM_CONFIG
@@ -2081,7 +2113,7 @@ EOF
     fi
     cat <<EOF
 Default theme: dark (org.gnome.desktop.interface color-scheme=prefer-dark;
-GTK3 apps read $GTK3_SETTINGS).
+GTK3 apps read $GTK3_SETTINGS; Qt 6 apps read $QT6CT_CONFIG).
 Replaced files are kept with the suffix ".monarch.bak" (or
 ".monarch.bak.<timestamp>" if that backup name is already in use).
 EOF
