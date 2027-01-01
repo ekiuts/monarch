@@ -1,0 +1,5 @@
+# PAM conversation for Monarch's in-shell lock screen (Quickshell's
+# PamContext, config "qslock"). Uses the local login stack directly so the
+# lock screen does not inherit TTY-only hooks (pam_nologin, keyring auth)
+# while still getting faillock via system-local-login.
+auth include system-local-login

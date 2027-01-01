@@ -1,0 +1,6 @@
+# Monarch: DDC/CI monitor brightness (ddcutil) reads and writes the i2c-dev
+# nodes for the GPU's DDC buses. uaccess grants the ACTIVE seat user
+# permission without adding a group or requiring a re-login — the same
+# mechanism /dev/rfkill uses. After editing: udevadm control --reload &&
+# udevadm trigger -c add /dev/i2c-*
+KERNEL=="i2c-[0-9]*", TAG+="uaccess"

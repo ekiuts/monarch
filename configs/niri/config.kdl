@@ -1,0 +1,348 @@
+// Monarch default niri configuration
+// Reference: https://niri-wm.github.io/niri/Configuration:-Introduction
+// niri reloads this file automatically when you save changes.
+include "monitor.kdl"
+
+input {
+    keyboard {
+        xkb {}
+        numlock
+    }
+
+    touchpad {
+        tap
+        dwt
+        natural-scroll
+    }
+
+    mouse {}
+}
+
+layout {
+    gaps 8
+    center-focused-column "never"
+    always-center-single-column
+    default-column-display "tabbed"
+    background-color "#161b22"
+
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+
+    default-column-width { proportion 0.5; }
+
+    preset-window-heights {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+
+    focus-ring {
+        width 2
+        active-color "16D9D9"
+        inactive-color "ABB0B0"
+        urgent-color "BF1B1B"
+    }
+
+    border {
+        on
+        width 2
+        active-color "16D9D9"
+        inactive-color "ABB0B0"
+        urgent-color "BF1B1B"
+    }
+
+    shadow {
+        off
+        softness 30
+        spread 5
+        offset x=0 y=5
+        draw-behind-window true
+        color "#00000070"
+    }
+
+    tab-indicator {
+        on
+        hide-when-single-tab
+        place-within-column
+        gap 5
+        width 4
+        length total-proportion=1.0
+        position "right"
+        gaps-between-tabs 2
+        corner-radius 8
+        active-color "16D9D9"
+        inactive-color "ABB0B0"
+        urgent-color "BF1B1B"
+    }
+
+    struts {}
+}
+
+// Rounded corners for all windows (clipped to the rounded geometry).
+window-rule {
+    geometry-corner-radius 10
+    opacity 0.90
+    clip-to-geometry true
+    draw-border-with-background false
+
+    background-effect {
+        xray false
+        blur true
+        noise 0.02
+        saturation 1.2
+    }
+}
+
+// Popups/dialogs: slightly more translucent for the glass feel.
+window-rule {
+    match is-floating=true
+    opacity 0.85
+    geometry-corner-radius 12
+
+    background-effect {
+        xray false
+        blur true
+        noise 0.02
+        saturation 1.2
+    }
+}
+
+// Utility dialogs that tile poorly: open floating.
+window-rule {
+    match app-id=r#"pavucontrol$"#
+    open-floating true
+    geometry-corner-radius 10
+}
+
+window-rule {
+    match app-id="nm-connection-editor"
+    open-floating true
+    geometry-corner-radius 10
+}
+
+// Monarch: Niri owns the session environment. This block is the single
+// source of truth: Niri's children inherit it directly, and the startup
+// command below imports the same variables into the systemd user manager and
+// D-Bus activation environment.
+environment {
+    QT_QPA_PLATFORM "wayland"
+    QT_WAYLAND_DISABLE_WINDOWDECORATION "1"
+    MOZ_ENABLE_WAYLAND "1"
+    ELECTRON_OZONE_PLATFORM_HINT "auto"
+    XCURSOR_THEME "Adwaita"
+    XCURSOR_SIZE "24"
+    EDITOR "micro"
+    VISUAL "micro"
+    XDG_CURRENT_DESKTOP "niri"
+    XDG_SESSION_TYPE "wayland"
+}
+
+// Quickshell runs as a systemd user service so it can be restarted and
+// inspected easily:
+//   systemctl --user restart quickshell.service
+//   journalctl --user -u quickshell.service -e
+// Import the session environment first so the service also works when Niri
+// is started directly (not through niri-session). NIRI_SOCKET is required by
+// the bar's `niri msg` polling; DISPLAY is passed for XWayland autostart.
+spawn-sh-at-startup "systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE NIRI_SOCKET QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION MOZ_ENABLE_WAYLAND ELECTRON_OZONE_PLATFORM_HINT XCURSOR_THEME XCURSOR_SIZE EDITOR VISUAL; command -v dbus-update-activation-environment >/dev/null 2>&1 && dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE NIRI_SOCKET QT_QPA_PLATFORM QT_WAYLAND_DISABLE_WINDOWDECORATION MOZ_ENABLE_WAYLAND ELECTRON_OZONE_PLATFORM_HINT XCURSOR_THEME XCURSOR_SIZE EDITOR VISUAL; systemctl --user start quickshell.service"
+
+    // Keyring (secrets): started by PAM (pam_gnome_keyring auto_start in
+    // /etc/pam.d/login) via the systemd user socket. Do not spawn
+    // gnome-keyring-daemon here — a second copy conflicts with the
+    // PAM-started daemon and races over org.freedesktop.secrets.
+    // Privilege prompts are handled in-shell by the Quickshell polkit agent.
+
+    // Clipboard history watcher: records copied text and images so Mod+V can recall it.
+    spawn-sh-at-startup "wl-paste --watch --type text/plain | cliphist store"
+    spawn-sh-at-startup "wl-paste --watch --type image | cliphist store"
+
+    // Wallpaper daemon. The in-shell WallpaperService (Quickshell) applies
+    // the persisted image once awww-daemon is ready; the installer no longer
+    // creates the old ~/.config/niri/wallpaper.jpg symlink.
+    spawn-at-startup "awww-daemon"
+
+    // Automount removable media, send mount/unmount notifications, and show
+    // a StatusNotifierItem tray menu in the Quickshell bar only while a
+    // handled device is present (--smart-tray hides it when none are).
+    spawn-at-startup "udiskie" "--smart-tray" "--appindicator"
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+// Ask clients to omit client-side decorations.
+prefer-no-csd
+
+screenshot-path "~/Pictures/screenshots/screenshot_%Y-%m-%d_%H-%M-%S.png"
+
+binds {
+    // Hotkey help.
+    Mod+Shift+Slash { show-hotkey-overlay; }
+
+    // Applications.
+    Mod+T hotkey-overlay-title="Alacritty Terminal" { spawn "alacritty"; }
+    Mod+E hotkey-overlay-title="Nautilus GUI File Manager" { spawn "nautilus"; }
+    Mod+D hotkey-overlay-title="Application Launcher" { spawn-sh r#"qs -p "$HOME/.config/quickshell" ipc call launcher toggle"#; }
+    Mod+W hotkey-overlay-title="Firefox Browser" { spawn "firefox"; }
+    Mod+P hotkey-overlay-title="Wallpaper Picker" { spawn-sh r#"qs -p "$HOME/.config/quickshell" ipc call wallpaper toggle"#; }
+    Mod+Shift+D hotkey-overlay-title="Display Configuration" { spawn "nwg-displays"; }
+    // Personal extras (Yazi, Zed, Ziggity, Obsidian, Brave) are inserted here
+    // by install.sh when --extras is selected and preserved on later runs.
+    // @@EXTRAS_BINDS@@
+    Mod+Alt+R hotkey-overlay-title="Restart Quickshell" { spawn "systemctl" "--user" "restart" "quickshell.service"; }
+
+    // Volume and brightness keys. The volume keys drive the default
+    // sink/source through the shell's IPC (native PipeWire control, no
+    // helper process; the bar's volume widget is the live feedback, and a
+    // mic-off glyph appears there while the microphone is muted). They work
+    // while the session is locked. Brightness keys go through the shell's
+    // brightness IPC too (backlight via brightnessctl, DDC/CI monitors via
+    // ddcutil — see the BrightnessService).
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh r#"qs -p "$HOME/.config/quickshell" ipc call volume up"#; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh r#"qs -p "$HOME/.config/quickshell" ipc call volume down"#; }
+    XF86AudioMute        allow-when-locked=true { spawn-sh r#"qs -p "$HOME/.config/quickshell" ipc call volume mute"#; }
+    XF86AudioMicMute     allow-when-locked=true { spawn-sh r#"qs -p "$HOME/.config/quickshell" ipc call mic toggle"#; }
+    XF86MonBrightnessUp   allow-when-locked=true { spawn-sh r#"qs -p "$HOME/.config/quickshell" ipc call brightness up"#; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn-sh r#"qs -p "$HOME/.config/quickshell" ipc call brightness down"#; }
+
+    // Overview of all workspaces and windows.
+    Mod+O repeat=false { toggle-overview; }
+
+    Mod+Q repeat=false { close-window; }
+
+    Mod+Left  { focus-column-left; }
+    Mod+Down  { focus-window-down; }
+    Mod+Up    { focus-window-up; }
+    Mod+Right { focus-column-right; }
+    Mod+H     { focus-column-left; }
+    Mod+J     { focus-window-down; }
+    Mod+K     { focus-window-up; }
+    Mod+L     { focus-column-right; }
+
+    Mod+Ctrl+Left  { move-column-left; }
+    Mod+Ctrl+Down  { move-window-down; }
+    Mod+Ctrl+Up    { move-window-up; }
+    Mod+Ctrl+Right { move-column-right; }
+    Mod+Ctrl+H     { move-column-left; }
+    Mod+Ctrl+J     { move-window-down; }
+    Mod+Ctrl+K     { move-window-up; }
+    Mod+Ctrl+L     { move-column-right; }
+
+    Mod+Home { focus-column-first; }
+    Mod+End  { focus-column-last; }
+    Mod+Ctrl+Home { move-column-to-first; }
+    Mod+Ctrl+End  { move-column-to-last; }
+
+    Mod+Shift+Left  { focus-monitor-left; }
+    Mod+Shift+Down  { focus-monitor-down; }
+    Mod+Shift+Up    { focus-monitor-up; }
+    Mod+Shift+Right { focus-monitor-right; }
+    Mod+Shift+H     { focus-monitor-left; }
+    Mod+Shift+J     { focus-monitor-down; }
+    Mod+Shift+K     { focus-monitor-up; }
+    // Lock the screen through the in-shell Quickshell lock module (see
+    // ~/.config/quickshell/lock/); IPC keeps the running shell the single
+    // source of truth.
+    Mod+Shift+L     { spawn-sh r#"qs -p "$HOME/.config/quickshell" ipc call lock open"#; }
+
+    Mod+Shift+Ctrl+Left  { move-column-to-monitor-left; }
+    Mod+Shift+Ctrl+Down  { move-column-to-monitor-down; }
+    Mod+Shift+Ctrl+Up    { move-column-to-monitor-up; }
+    Mod+Shift+Ctrl+Right { move-column-to-monitor-right; }
+    Mod+Shift+Ctrl+H     { move-column-to-monitor-left; }
+    Mod+Shift+Ctrl+J     { move-column-to-monitor-down; }
+    Mod+Shift+Ctrl+K     { move-column-to-monitor-up; }
+    Mod+Shift+Ctrl+L     { move-column-to-monitor-right; }
+
+    Mod+Page_Down      { focus-workspace-down; }
+    Mod+Page_Up        { focus-workspace-up; }
+    Mod+U              { focus-workspace-down; }
+    Mod+I              { focus-workspace-up; }
+    Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
+    Mod+Ctrl+Page_Up   { move-column-to-workspace-up; }
+    Mod+Ctrl+U         { move-column-to-workspace-down; }
+    Mod+Ctrl+I         { move-column-to-workspace-up; }
+
+    Mod+Shift+Page_Down { move-workspace-down; }
+    Mod+Shift+Page_Up   { move-workspace-up; }
+    Mod+Shift+U         { move-workspace-down; }
+    Mod+Shift+I         { move-workspace-up; }
+
+    Mod+WheelScrollDown      cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp        cooldown-ms=150 { focus-workspace-up; }
+    Mod+Ctrl+WheelScrollDown cooldown-ms=150 { move-column-to-workspace-down; }
+    Mod+Ctrl+WheelScrollUp   cooldown-ms=150 { move-column-to-workspace-up; }
+
+    Mod+WheelScrollRight      { focus-column-right; }
+    Mod+WheelScrollLeft       { focus-column-left; }
+    Mod+Ctrl+WheelScrollRight { move-column-right; }
+    Mod+Ctrl+WheelScrollLeft  { move-column-left; }
+
+    Mod+Shift+WheelScrollDown      { focus-column-right; }
+    Mod+Shift+WheelScrollUp        { focus-column-left; }
+    Mod+Ctrl+Shift+WheelScrollDown { move-column-right; }
+    Mod+Ctrl+Shift+WheelScrollUp   { move-column-left; }
+
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+    Mod+Ctrl+1 { move-column-to-workspace 1; }
+    Mod+Ctrl+2 { move-column-to-workspace 2; }
+    Mod+Ctrl+3 { move-column-to-workspace 3; }
+    Mod+Ctrl+4 { move-column-to-workspace 4; }
+    Mod+Ctrl+5 { move-column-to-workspace 5; }
+    Mod+Ctrl+6 { move-column-to-workspace 6; }
+    Mod+Ctrl+7 { move-column-to-workspace 7; }
+    Mod+Ctrl+8 { move-column-to-workspace 8; }
+    Mod+Ctrl+9 { move-column-to-workspace 9; }
+
+    Mod+BracketLeft  { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+    Mod+Comma  { consume-window-into-column; }
+    Mod+Period { expel-window-from-column; }
+
+    Mod+R { switch-preset-column-width; }
+    Mod+Shift+R { switch-preset-column-width-back; }
+    Mod+Ctrl+Shift+R { switch-preset-window-height; }
+    Mod+Ctrl+R { reset-window-height; }
+
+    Mod+F { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+M { maximize-window-to-edges; }
+    Mod+Ctrl+F { expand-column-to-available-width; }
+    Mod+C { center-column; }
+    Mod+Ctrl+C { center-visible-columns; }
+
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+
+    // Clipboard history via the shell's IPC (cliphist-backed popup,
+    // searchable, Shift+Del removes entries). Wallpaper picker likewise —
+    // both replaced fuzzel --dmenu pipelines.
+    Mod+V hotkey-overlay-title="Clipboard History" { spawn-sh r#"qs -p "$HOME/.config/quickshell" ipc call clipboard toggle"#; }
+    Mod+Space { toggle-window-floating; }
+    Mod+Shift+V { switch-focus-between-floating-and-tiling; }
+    Mod+Shift+W { toggle-column-tabbed-display; }
+
+    Print { screenshot; }
+    Ctrl+Print { screenshot-screen; }
+    Alt+Print { screenshot-window; }
+
+    Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+
+    Mod+Shift+E { quit; }
+    Ctrl+Alt+Delete { quit; }
+
+    Mod+Shift+P { power-off-monitors; }
+}

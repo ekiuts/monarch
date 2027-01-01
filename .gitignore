@@ -1,0 +1,23 @@
+# Keep machine-private material out of the repo
+dev/
+secrets/
+.qmlls.ini
+*.key
+*.pem
+.ssh/
+.gnupg/
+*.log
+
+# Release artifacts produced by build.sh --output
+dist/
+
+# Exclude generated files
+install.sh
+.DS_Store
+._.DS_Store
+.idea
+.Trashes
+.vscode
+Desktop.ini
+ehthumbs.db
+Thumbs.db

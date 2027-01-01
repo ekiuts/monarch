@@ -1,0 +1,8 @@
+    Mod+Y hotkey-overlay-title="Yazi TUI File Manager" { spawn "alacritty" "-e" "yazi"; }
+    Mod+Z hotkey-overlay-title="Zed Editor" { spawn "zeditor"; }
+    // Ziggity is a TUI and needs a git repository: niri spawns with the
+    // session cwd (usually $HOME, not a repo), so cd into the most recently
+    // used repo under ~/Projects first, falling back to $HOME.
+    Mod+G hotkey-overlay-title="Ziggity Git TUI" { spawn-sh "repo=$(find \"$HOME/Projects\" -maxdepth 3 -name .git -printf '%T@ %h\\n' 2>/dev/null | sort -rn | head -n1 | cut -d' ' -f2-); cd \"${repo:-$HOME}\" && exec alacritty -e ziggity"; }
+    Mod+N hotkey-overlay-title="Obsidian Notes" { spawn "obsidian"; }
+    Mod+B hotkey-overlay-title="Brave Browser" { spawn "brave"; }

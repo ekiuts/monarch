@@ -1,0 +1,3 @@
+// User-owned Niri output overrides, included from config.kdl.
+// nwg-displays (Mod+Shift+D) manages this file; the installer creates it
+// empty when missing and preserves it on later runs.

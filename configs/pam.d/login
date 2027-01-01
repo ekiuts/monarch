@@ -1,0 +1,14 @@
+#%PAM-1.0
+# Monarch: unlock the login keyring from the TTY login password.
+# pam_gnome_keyring's auth module stashes the password; the session
+# auto_start launches gnome-keyring-daemon through the systemd user
+# socket and unlocks login.keyring without a separate prompt.
+
+auth       requisite    pam_nologin.so
+auth       include      system-local-login
+auth       optional     pam_gnome_keyring.so
+account    include      system-local-login
+session    include      system-local-login
+session    optional     pam_gnome_keyring.so auto_start
+password   include      system-local-login
+password   optional     pam_gnome_keyring.so
