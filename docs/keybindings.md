@@ -19,7 +19,7 @@
 | `Mod+Shift+W`     | Toggle tabbed column display                                |
 | `Mod+Shift+P`     | Power off monitors                                          |
 | `Mod+Escape`      | Toggle keyboard shortcuts inhibit                           |
-| `Print`           | Screenshot to `~/Pictures/Screenshots/`                     |
+| `Print`           | Screenshot to `~/Pictures/screenshots/`                     |
 | `Ctrl+Print`      | Screenshot the focused screen                               |
 | `Alt+Print`       | Screenshot the focused window                               |
 | `Mod+Shift+E`     | Quit niri                                                   |

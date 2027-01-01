@@ -1471,7 +1471,7 @@ configure_user_dirs() {
 
     # Hardcoded by the screenshot path and the wallpaper service, so make sure
     # they exist even if `xdg-user-dirs` put Pictures under another name.
-    run mkdir -p "$HOME/Pictures/wallpapers" "$HOME/Pictures/Screenshots"
+    run mkdir -p "$HOME/Pictures/wallpapers" "$HOME/Pictures/screenshots"
 }
 
 # Install the bundled default wallpaper if the user does not already have

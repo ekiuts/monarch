@@ -572,8 +572,8 @@ test_xdg_user_dirs_and_default_wallpaper() {
     [[ -f "$dest" ]] || fail "default wallpaper was not written to $dest"
     cmp -s "$REPO_DIR/configs/wallpaper.jpg" "$dest" ||
         fail "deployed default wallpaper does not match configs/wallpaper.jpg"
-    [[ -d "$home/Pictures/Screenshots" ]] ||
-        fail "installer did not create ~/Pictures/Screenshots"
+    [[ -d "$home/Pictures/screenshots" ]] ||
+        fail "installer did not create ~/Pictures/screenshots"
 
     printf 'custom' >"$dest"
     HOME="$home" bash -c 'source "$1" && write_default_wallpaper' _ "$INSTALLER" >/dev/null 2>&1
