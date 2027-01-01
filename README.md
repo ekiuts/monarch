@@ -47,8 +47,8 @@ stack.
 The script is idempotent: files that already match are left alone, and running
 it again only changes what differs. Existing files are copied to
 `<file>.monarch.bak` first (or `<file>.monarch.bak.<timestamp>` if that backup name
-already exists). `~/.bashrc` is updated through a marked managed block instead
-of being replaced as a whole.
+already exists). `~/.bashrc` and `~/.gitconfig` are updated through marked
+managed blocks instead of being replaced as a whole.
 
 The installer prints its progress (and, with `--dry-run`, the commands it
 would run) and backs up anything it changes. It builds and installs
